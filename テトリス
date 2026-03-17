@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>テトリス</title>
+<style>
+  body {
+    background: #111;
+    color: white;
+    text-align: center;
+    font-family: sans-serif;
+  }
+  canvas {
+    background: #000;
+    display: block;
+    margin: 20px auto;
+    border: 2px solid #fff;
+  }
+</style>
+</head>
+<body>
+
+<h1>テトリス</h1>
+<p>← → で移動 / ↓ で加速 / ↑ で回転</p>
+<canvas id="game" width="240" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const COLS = 12;
+const ROWS = 20;
+const SIZE = 20;
+
+let board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+
+const COLORS = [
+  null,
+  "cyan",
+  "blue",
+  "orange",
+  "yellow",
+  "green",
+  "purple",
+  "red"
+];
+
+const SHAPES = [
+  [],
+  [[1,1,1,1]], // I
+  [[2,0,0],[2,2,2]], // J
+  [[0,0,3],[3,3,3]], // L
+  [[4,4],[4,4]], // O
+  [[0,5,5],[5,5,0]], // S
+  [[0,6,0],[6,6,6]], // T
+  [[7,7,0],[0,7,7]]  // Z
+];
+
+let piece = createPiece();
+
+function createPiece() {
+  const type = Math.floor(Math.random() * 7) + 1;
+  return {
+    shape: SHAPES[type],
+    x: 4,
+    y: 0
+  };
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  board.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value) {
+        ctx.fillStyle = COLORS[value];
+        ctx.fillRect(x*SIZE, y*SIZE, SIZE, SIZE);
+      }
+    });
+  });
+
+  piece.shape.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value) {
+        ctx.fillStyle = COLORS[value];
+        ctx.fillRect((piece.x+x)*SIZE, (piece.y+y)*SIZE, SIZE, SIZE);
+      }
+    });
+  });
+}
+
+function collide() {
+  return piece.shape.some((row, y) => {
+    return row.some((value, x) => {
+      if (!value) return false;
+      let px = piece.x + x;
+      let py = piece.y + y;
+      return (
+        px < 0 ||
+        px >= COLS ||
+        py >= ROWS ||
+        (py >= 0 && board[py][px])
+      );
+    });
+  });
+}
+
+function merge() {
+  piece.shape.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value) {
+        board[piece.y + y][piece.x + x] = value;
+      }
+    });
+  });
+}
+
+function rotate(matrix) {
+  return matrix[0].map((_, i) => matrix.map(row => row[i]).reverse());
+}
+
+function clearLines() {
+  board = board.filter(row => row.some(cell => cell === 0));
+  while (board.length < ROWS) {
+    board.unshift(Array(COLS).fill(0));
+  }
+}
+
+function drop() {
+  piece.y++;
+  if (collide()) {
+    piece.y--;
+    merge();
+    clearLines();
+    piece = createPiece();
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") {
+    piece.x--;
+    if (collide()) piece.x++;
+  }
+  if (e.key === "ArrowRight") {
+    piece.x++;
+    if (collide()) piece.x--;
+  }
+  if (e.key === "ArrowDown") {
+    drop();
+  }
+  if (e.key === "ArrowUp") {
+    let old = piece.shape;
+    piece.shape = rotate(piece.shape);
+    if (collide()) piece.shape = old;
+  }
+});
+
+setInterval(() => {
+  drop();
+  draw();
+}, 500);
+
+draw();
+</script>
+
+</body>
+</html>
